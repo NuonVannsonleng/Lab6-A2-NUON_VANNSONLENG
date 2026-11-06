@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_bar_subtitle">ដោយ %1$s</string>
+
+    <!-- This month's total -->
+    <string name="month_total_title">ចំណាយសរុបខែនេះ</string>
+    <plurals name="month_total_count">
+        <item quantity="other">ចំណាយ %1$d ដង ក្នុងខែ %2$s</item>
+    </plurals>
+
+    <!-- Spending by category -->
+    <string name="category_title">ចំណាយតាមប្រភេទ</string>
+    <string name="category_empty">មិនទាន់មានចំណាយនៅខែនេះទេ</string>
+    <string name="category_food">អាហារ</string>
+    <string name="category_coffee">កាហ្វេ</string>
+    <string name="category_transport">ការធ្វើដំណើរ</string>
+    <string name="category_shopping">ការទិញទំនិញ</string>
+    <string name="category_bills">វិក្កយបត្រ</string>
+
+    <!-- Recent expenses -->
+    <string name="recent_title">ចំណាយថ្មីៗ</string>
+    <string name="empty_title">មិនទាន់មានចំណាយនៅឡើយទេ</string>
+    <string name="empty_hint">ចុច + ដើម្បីបន្ថែមចំណាយដំបូងរបស់អ្នក។</string>
+    <string name="date_today">ថ្ងៃនេះ</string>
+    <string name="date_yesterday">ម្សិលមិញ</string>
+    <string name="negative_amount">-%1$s</string>
+
+    <!-- Events -->
+    <string name="add_expense">បន្ថែមចំណាយ</string>
+    <string name="delete_expense">លុបចំណាយ</string>
+    <string name="expense_deleted">បានលុបចំណាយ %1$s</string>
+    <string name="undo">មិនធ្វើវិញ</string>
+</resources>

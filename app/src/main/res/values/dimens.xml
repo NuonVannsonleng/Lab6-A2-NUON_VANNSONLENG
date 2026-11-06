@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing scale -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_s">8dp</dimen>
+    <dimen name="spacing_m">12dp</dimen>
+    <dimen name="spacing_l">16dp</dimen>
+    <dimen name="spacing_xl">20dp</dimen>
+
+    <!-- Screen and cards -->
+    <dimen name="screen_padding">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="hero_card_padding">20dp</dimen>
+    <dimen name="row_padding_vertical">6dp</dimen>
+    <!-- Keeps the last row clear of the add button. -->
+    <dimen name="list_bottom_padding">88dp</dimen>
+
+    <!-- Sizes -->
+    <dimen name="category_icon_size">40dp</dimen>
+    <dimen name="category_bar_height">10dp</dimen>
+    <dimen name="category_bar_corner">5dp</dimen>
+</resources>

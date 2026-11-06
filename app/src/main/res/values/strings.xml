@@ -1,3 +1,38 @@
 <resources>
-    <string name="app_name">PocketSpend</string>
+    <string name="app_name" translatable="false">PocketSpend</string>
+    <string name="student_name" translatable="false">NUON VANNSONLENG</string>
+    <string name="app_bar_subtitle">by %1$s</string>
+
+    <!-- This month's total -->
+    <string name="month_total_title">This month\'s total</string>
+    <plurals name="month_total_count">
+        <item quantity="one">%1$d expense in %2$s</item>
+        <item quantity="other">%1$d expenses in %2$s</item>
+    </plurals>
+
+    <!-- Spending by category -->
+    <string name="category_title">Spending by category</string>
+    <string name="category_empty">No spending yet this month</string>
+    <string name="category_food">Food</string>
+    <string name="category_coffee">Coffee</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_bills">Bills</string>
+
+    <!-- Recent expenses -->
+    <string name="recent_title">Recent expenses</string>
+    <string name="empty_title">No expenses yet</string>
+    <string name="empty_hint">Tap + to add your first expense.</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="date_pattern" translatable="false">EEE, MMM d</string>
+    <string name="month_pattern" translatable="false">MMMM yyyy</string>
+    <string name="row_separator" translatable="false">" · "</string>
+    <string name="negative_amount">-%1$s</string>
+
+    <!-- Events -->
+    <string name="add_expense">Add expense</string>
+    <string name="delete_expense">Delete expense</string>
+    <string name="expense_deleted">%1$s expense deleted</string>
+    <string name="undo">Undo</string>
 </resources>
