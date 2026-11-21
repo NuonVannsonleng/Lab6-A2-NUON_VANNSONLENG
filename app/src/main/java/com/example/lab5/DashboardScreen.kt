@@ -1,8 +1,10 @@
-package com.example.lab4
+package com.example.lab5
 
 import android.content.res.Configuration
-import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,62 +20,66 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.lab4.ui.theme.Lab4Theme
-import java.text.NumberFormat
-import java.time.LocalDate
+import com.example.lab5.ui.theme.Lab5Theme
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Currency
-import java.util.Locale
+
+// How long the total takes to count to a new value (Part 5: about half a second).
+private const val TOTAL_COUNT_MILLIS = 500
 
 /**
- * Stateless: the list and the events come in as parameters; the state lives in the caller
- * ([ExpenseApp]).
+ * Stateless: the list, the chosen filter and the events come in as parameters; the state lives in
+ * the caller ([ExpenseApp]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     expenses: List<Expense>,
-    recentlyDeleted: Expense?,
+    selectedCategory: String?,
+    onSelectCategory: (String?) -> Unit,
+    onOpenExpense: (Expense) -> Unit,
     onAddExpense: () -> Unit,
     onDeleteExpense: (Expense) -> Unit,
-    onUndoDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    totalCountReady: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -101,7 +107,7 @@ fun DashboardScreen(
                 ),
             )
         },
-        // D5: a floating action button adds one sample expense per press.
+        // D5: the floating action button opens the empty Form.
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddExpense,
@@ -114,15 +120,15 @@ fun DashboardScreen(
                 )
             }
         },
-        snackbarHost = {
-            if (recentlyDeleted != null) {
-                UndoSnackbar(deleted = recentlyDeleted, onUndo = onUndoDelete)
-            }
-        },
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         ExpenseDashboard(
             expenses = expenses,
+            selectedCategory = selectedCategory,
+            onSelectCategory = onSelectCategory,
+            onOpenExpense = onOpenExpense,
             onDeleteExpense = onDeleteExpense,
+            totalCountReady = totalCountReady,
             modifier = Modifier.padding(innerPadding),
         )
     }
@@ -131,70 +137,157 @@ fun DashboardScreen(
 @Composable
 fun ExpenseDashboard(
     expenses: List<Expense>,
+    selectedCategory: String?,
+    onSelectCategory: (String?) -> Unit,
+    onOpenExpense: (Expense) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
     modifier: Modifier = Modifier,
+    totalCountReady: Boolean = true,
 ) {
-    // The empty message only flips when the list goes empty / non-empty,
-    // so it is derived and does not change on every add or delete.
-    val showEmptyMessage by remember(expenses) { derivedStateOf { expenses.isEmpty() } }
+    // Part 4: the filtered list is a plain val worked out from the list and the filter
+    // on every recomposition — no second copy of the list in state.
+    val visibleExpenses =
+        if (selectedCategory == null) expenses else expenses.filter { it.category == selectedCategory }
 
-    // Totals are plain vals worked out from the list on every recomposition — no second state.
+    // Part 5: the total adds up only what the list shows, in KHR.
+    val totalKhr = visibleExpenses.sumOf { it.amountInKhr() }
+
+    // Spending by category stays a this-month overview of every category.
     val currentMonth = YearMonth.now()
-    val monthExpenses = expenses.filter { YearMonth.from(it.date) == currentMonth }
-    val currency = expenses.firstOrNull()?.currency ?: "USD"
-    val monthTotal = monthExpenses.sumOf { it.amount }
-    val categoryTotals = monthExpenses
+    val categoryTotals = expenses
+        .filter { YearMonth.from(it.date) == currentMonth }
         .groupBy { it.category }
-        .map { (category, items) -> category to items.sumOf { it.amount } }
+        .map { (category, items) -> category to items.sumOf { it.amountInKhr() } }
         .sortedByDescending { it.second }
+
     // Newest date first; within the same day, the most recently added first.
-    val recent = expenses.asReversed().sortedByDescending { it.date }
+    val recent = visibleExpenses.asReversed().sortedByDescending { it.date }
 
     val spacing = dimensionResource(R.dimen.spacing_l)
 
     BoxWithConstraints(modifier.fillMaxSize().padding(dimensionResource(R.dimen.screen_padding))) {
+        val filter: @Composable () -> Unit = {
+            CategoryFilterRow(selected = selectedCategory, onSelect = onSelectCategory)
+        }
+        val total: @Composable () -> Unit = {
+            TotalCard(
+                totalKhr = totalKhr,
+                count = visibleExpenses.size,
+                category = selectedCategory,
+                countReady = totalCountReady,
+            )
+        }
         val recentSection: @Composable (Modifier) -> Unit = { sectionModifier ->
-            if (showEmptyMessage) {
-                EmptyMessage(sectionModifier)
-            } else {
-                RecentExpensesList(recent, onDeleteExpense, sectionModifier)
+            when {
+                expenses.isEmpty() -> EmptyMessage(
+                    title = stringResource(R.string.empty_title),
+                    hint = stringResource(R.string.empty_hint),
+                    modifier = sectionModifier,
+                )
+                recent.isEmpty() -> EmptyMessage(
+                    title = stringResource(R.string.filter_empty_title, categoryLabel(selectedCategory.orEmpty())),
+                    hint = stringResource(R.string.filter_empty_hint),
+                    modifier = sectionModifier,
+                )
+                else -> RecentExpensesList(recent, onOpenExpense, onDeleteExpense, sectionModifier)
             }
         }
 
         if (maxWidth > maxHeight) {
-            // Landscape: summary on the left, list on the right.
+            // Landscape: filter and summary on the left, list on the right.
             Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
-                    MonthTotalCard(monthTotal, currency, monthExpenses.size, currentMonth)
-                    CategorySpending(categoryTotals, currency)
+                    filter()
+                    total()
+                    CategorySpending(categoryTotals)
                 }
                 recentSection(Modifier.weight(1f))
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-                MonthTotalCard(monthTotal, currency, monthExpenses.size, currentMonth)
-                CategorySpending(categoryTotals, currency)
-                recentSection(if (showEmptyMessage) Modifier else Modifier.weight(1f))
+                filter()
+                total()
+                CategorySpending(categoryTotals)
+                recentSection(if (recent.isEmpty()) Modifier else Modifier.weight(1f))
             }
         }
     }
 }
 
-// D1: summary card with a hero number.
+// D9: a row of filter chips — "All" and each of my categories. Exactly one is selected.
 @Composable
-fun MonthTotalCard(
-    total: Double,
-    currency: String,
-    count: Int,
-    month: YearMonth,
+fun CategoryFilterRow(
+    selected: String?,
+    onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val monthLabel = month.format(
-        DateTimeFormatter.ofPattern(stringResource(R.string.month_pattern), currentLocale())
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_s)),
+    ) {
+        item {
+            FilterChoiceChip(
+                label = stringResource(R.string.filter_all),
+                selected = selected == null,
+                onClick = { onSelect(null) },
+            )
+        }
+        items(Categories.all) { category ->
+            FilterChoiceChip(
+                label = "${categoryEmoji(category)} ${categoryLabel(category)}",
+                selected = selected == category,
+                onClick = { onSelect(category) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
     )
+}
+
+// D1: summary card with a hero number. Part 5: the number counts to each new total.
+@Composable
+fun TotalCard(
+    totalKhr: Double,
+    count: Int,
+    category: String?,
+    modifier: Modifier = Modifier,
+    countReady: Boolean = true,
+) {
+    // The total the number is heading for. rememberSaveable keeps it while the Dashboard sits
+    // under the Detail or the Form, so after a save or a delete it counts from the old total.
+    var target by rememberSaveable { mutableFloatStateOf(totalKhr.toFloat()) }
+    LaunchedEffect(totalKhr, countReady) {
+        // Wait until the screen has finished sliding in, so the count can be seen.
+        if (countReady) target = totalKhr.toFloat()
+    }
+    // With "Remove animations" on, the animation has no duration and the total changes at once.
+    val shownTotal by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = TOTAL_COUNT_MILLIS),
+        label = "total",
+    )
+
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -204,26 +297,31 @@ fun MonthTotalCard(
     ) {
         Column(Modifier.padding(dimensionResource(R.dimen.hero_card_padding))) {
             Text(
-                text = stringResource(R.string.month_total_title),
+                text = if (category == null) {
+                    stringResource(R.string.total_title_all)
+                } else {
+                    stringResource(R.string.total_title_category, categoryLabel(category))
+                },
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(
-                text = formatMoney(total, currency),
+                text = formatKhr(shownTotal.toDouble()),
                 style = MaterialTheme.typography.displaySmall,
             )
             Text(
-                text = pluralStringResource(R.plurals.month_total_count, count, count, monthLabel),
+                text = pluralStringResource(R.plurals.total_count, count, count) +
+                    stringResource(R.string.row_separator) +
+                    stringResource(R.string.rate_note, formatKhr(KHR_PER_USD)),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
 }
 
-// D2: horizontal bars, the longest bar is the biggest spending.
+// D2: horizontal bars, the longest bar is the biggest spending (this month, in KHR).
 @Composable
 fun CategorySpending(
     totals: List<Pair<String, Double>>,
-    currency: String,
     modifier: Modifier = Modifier,
 ) {
     val max = totals.maxOfOrNull { it.second } ?: 0.0
@@ -246,9 +344,8 @@ fun CategorySpending(
             totals.forEach { (category, amount) ->
                 CategoryBar(
                     category = category,
-                    amount = amount,
+                    amountKhr = amount,
                     fraction = if (max > 0) (amount / max).toFloat() else 0f,
-                    currency = currency,
                 )
             }
         }
@@ -256,7 +353,7 @@ fun CategorySpending(
 }
 
 @Composable
-private fun CategoryBar(category: String, amount: Double, fraction: Float, currency: String) {
+private fun CategoryBar(category: String, amountKhr: Double, fraction: Float) {
     val corner = RoundedCornerShape(dimensionResource(R.dimen.category_bar_corner))
     Column {
         Row(Modifier.fillMaxWidth()) {
@@ -266,7 +363,7 @@ private fun CategoryBar(category: String, amount: Double, fraction: Float, curre
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                text = formatMoney(amount, currency),
+                text = formatKhr(amountKhr),
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -292,6 +389,7 @@ private fun CategoryBar(category: String, amount: Double, fraction: Float, curre
 @Composable
 fun RecentExpensesList(
     expenses: List<Expense>,
+    onOpenExpense: (Expense) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -309,26 +407,30 @@ fun RecentExpensesList(
             ),
         ) {
             items(expenses, key = { it.id }) { expense ->
-                ExpenseRow(expense, onDelete = { onDeleteExpense(expense) })
+                ExpenseRow(
+                    expense = expense,
+                    onOpen = { onOpenExpense(expense) },
+                    onDelete = { onDeleteExpense(expense) },
+                )
             }
         }
     }
 }
 
-// Replaces the recent expenses list when the list is empty.
+// Replaces the recent expenses list when there is nothing to show.
 @Composable
-fun EmptyMessage(modifier: Modifier = Modifier) {
+fun EmptyMessage(title: String, hint: String, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(dimensionResource(R.dimen.hero_card_padding)),
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_xs)),
         ) {
             Text(
-                text = stringResource(R.string.empty_title),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = stringResource(R.string.empty_hint),
+                text = hint,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -337,11 +439,18 @@ fun EmptyMessage(modifier: Modifier = Modifier) {
 }
 
 // D3: leading emoji icon, two lines (category / date · remark), amount, then delete on the right.
+// Tapping the row opens the Detail screen.
 @Composable
-fun ExpenseRow(expense: Expense, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun ExpenseRow(
+    expense: Expense,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.open_expense), onClick = onOpen)
             .padding(
                 start = dimensionResource(R.dimen.spacing_l),
                 end = dimensionResource(R.dimen.spacing_xs),
@@ -350,15 +459,7 @@ fun ExpenseRow(expense: Expense, onDelete: () -> Unit, modifier: Modifier = Modi
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(dimensionResource(R.dimen.category_icon_size))
-                .clip(CircleShape)
-                .background(categoryContainerColor(expense.category)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(categoryEmoji(expense.category), style = MaterialTheme.typography.titleLarge)
-        }
+        CategoryIcon(expense.category)
         Spacer(Modifier.width(dimensionResource(R.dimen.spacing_m)))
         Column(Modifier.weight(1f)) {
             Text(
@@ -390,72 +491,24 @@ fun ExpenseRow(expense: Expense, onDelete: () -> Unit, modifier: Modifier = Modi
     }
 }
 
-// After a delete: a message with an Undo button.
 @Composable
-fun UndoSnackbar(deleted: Expense, onUndo: () -> Unit, modifier: Modifier = Modifier) {
-    Snackbar(
-        modifier = modifier.padding(dimensionResource(R.dimen.spacing_l)),
-        action = {
-            TextButton(
-                onClick = onUndo,
-                colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor),
-            ) {
-                Text(stringResource(R.string.undo))
-            }
-        },
+fun CategoryIcon(category: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(dimensionResource(R.dimen.category_icon_size))
+            .clip(CircleShape)
+            .background(categoryContainerColor(category)),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.expense_deleted, categoryLabel(deleted.category)))
+        Text(categoryEmoji(category), style = MaterialTheme.typography.titleLarge)
     }
 }
 
-@StringRes
-private fun categoryLabelRes(category: String): Int? = when (category) {
-    Categories.FOOD -> R.string.category_food
-    Categories.COFFEE -> R.string.category_coffee
-    Categories.TRANSPORT -> R.string.category_transport
-    Categories.SHOPPING -> R.string.category_shopping
-    Categories.BILLS -> R.string.category_bills
-    else -> null
-}
-
-// Known categories are translated; anything else is shown as stored.
+// One snackbar host shared by every screen: "Expense saved" and "… deleted / Undo".
 @Composable
-private fun categoryLabel(category: String): String =
-    categoryLabelRes(category)?.let { stringResource(it) } ?: category
-
-private fun categoryEmoji(category: String): String = when (category) {
-    Categories.FOOD -> "🍜"
-    Categories.COFFEE -> "☕"
-    Categories.TRANSPORT -> "🛵"
-    Categories.SHOPPING -> "🛍️"
-    Categories.BILLS -> "💡"
-    else -> "🧾"
-}
-
-@Composable
-private fun categoryContainerColor(category: String): Color = when (category) {
-    Categories.FOOD, Categories.SHOPPING -> MaterialTheme.colorScheme.tertiaryContainer
-    Categories.COFFEE, Categories.BILLS -> MaterialTheme.colorScheme.secondaryContainer
-    else -> MaterialTheme.colorScheme.primaryContainer
-}
-
-@Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
-
-private fun formatMoney(amount: Double, currency: String): String =
-    NumberFormat.getCurrencyInstance(Locale.US)
-        .apply { this.currency = Currency.getInstance(currency) }
-        .format(amount)
-
-@Composable
-private fun formatDate(date: LocalDate): String {
-    val today = LocalDate.now()
-    return when (date) {
-        today -> stringResource(R.string.date_today)
-        today.minusDays(1) -> stringResource(R.string.date_yesterday)
-        else -> date.format(
-            DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), currentLocale())
-        )
+fun AppSnackbarHost(hostState: SnackbarHostState) {
+    SnackbarHost(hostState) { data ->
+        Snackbar(data, modifier = Modifier.padding(dimensionResource(R.dimen.spacing_l)))
     }
 }
 
@@ -464,39 +517,39 @@ private fun formatDate(date: LocalDate): String {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DashboardPreview() {
-    Lab4Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, null, {}, {}, {})
+    Lab5Theme(dynamicColor = false) {
+        DashboardScreen(sampleExpenses, null, {}, {}, {}, {})
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun DashboardDarkPreview() {
-    Lab4Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, sampleExpenses.first(), {}, {}, {})
+    Lab5Theme(dynamicColor = false) {
+        DashboardScreen(sampleExpenses, Categories.FOOD, {}, {}, {}, {})
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true, locale = "km")
 @Composable
 fun DashboardKhmerPreview() {
-    Lab4Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, null, {}, {}, {})
+    Lab5Theme(dynamicColor = false) {
+        DashboardScreen(sampleExpenses, null, {}, {}, {}, {})
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DashboardEmptyPreview() {
-    Lab4Theme(dynamicColor = false) {
-        DashboardScreen(emptyList(), null, {}, {}, {})
+    Lab5Theme(dynamicColor = false) {
+        DashboardScreen(emptyList(), null, {}, {}, {}, {})
     }
 }
 
 @Preview(showBackground = true, widthDp = 800, heightDp = 380)
 @Composable
 fun DashboardLandscapePreview() {
-    Lab4Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, null, {}, {}, {})
+    Lab5Theme(dynamicColor = false) {
+        DashboardScreen(sampleExpenses, Categories.COFFEE, {}, {}, {}, {})
     }
 }

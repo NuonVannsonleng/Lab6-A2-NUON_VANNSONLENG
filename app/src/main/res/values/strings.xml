@@ -3,12 +3,19 @@
     <string name="student_name" translatable="false">NUON VANNSONLENG</string>
     <string name="app_bar_subtitle">by %1$s</string>
 
-    <!-- This month's total -->
-    <string name="month_total_title">This month\'s total</string>
-    <plurals name="month_total_count">
-        <item quantity="one">%1$d expense in %2$s</item>
-        <item quantity="other">%1$d expenses in %2$s</item>
+    <!-- Total (Part 5) -->
+    <string name="total_title_all">Total spending</string>
+    <string name="total_title_category">Total for %1$s</string>
+    <plurals name="total_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
     </plurals>
+    <string name="rate_note">1 USD = %1$s</string>
+
+    <!-- Category filter (Part 4, D9) -->
+    <string name="filter_all">All</string>
+    <string name="filter_empty_title">No %1$s expenses</string>
+    <string name="filter_empty_hint">Choose All to see every expense.</string>
 
     <!-- Spending by category -->
     <string name="category_title">Spending by category</string>
@@ -26,13 +33,51 @@
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
     <string name="date_pattern" translatable="false">EEE, MMM d</string>
-    <string name="month_pattern" translatable="false">MMMM yyyy</string>
+    <string name="date_full_pattern" translatable="false">EEEE, d MMMM yyyy</string>
     <string name="row_separator" translatable="false">" · "</string>
     <string name="negative_amount">-%1$s</string>
+    <string name="open_expense">Open expense</string>
+
+    <!-- Detail screen (Part 2, D6) -->
+    <string name="detail_title">Expense details</string>
+    <string name="back">Back</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_currency">Currency</string>
+    <string name="field_category">Category</string>
+    <string name="field_date">Date</string>
+    <string name="field_remark">Remark</string>
+    <string name="no_remark">No remark</string>
+    <string name="currency_khr_name">Cambodian riel</string>
+    <string name="currency_usd_name">US dollar</string>
+    <string name="khr_equivalent">≈ %1$s</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_dialog_title">Delete this expense?</string>
+    <string name="delete_dialog_text">The %1$s expense of %2$s will be removed.</string>
+    <string name="expense_not_found">Expense not found</string>
+    <string name="expense_not_found_hint">It may have been deleted. Go back to see your expenses.</string>
+
+    <!-- Add and edit form (Part 3, D7, D8) -->
+    <string name="add_expense">Add expense</string>
+    <string name="edit_expense">Edit expense</string>
+    <string name="field_remark_optional">Remark (optional)</string>
+    <string name="category_placeholder">Choose…</string>
+    <string name="choose_date">Choose a date</string>
+    <string name="remark_counter" translatable="false">%1$d/%2$d</string>
+    <string name="error_amount">Enter an amount more than 0</string>
+    <string name="error_category">Choose a category</string>
+    <string name="error_remark">Use 60 characters or fewer</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_text">Your changes to this expense will not be saved.</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard">Discard</string>
 
     <!-- Events -->
-    <string name="add_expense">Add expense</string>
     <string name="delete_expense">Delete expense</string>
     <string name="expense_deleted">%1$s expense deleted</string>
+    <string name="expense_saved">Expense saved</string>
     <string name="undo">Undo</string>
 </resources>

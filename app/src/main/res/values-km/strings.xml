@@ -1,11 +1,18 @@
 <resources>
     <string name="app_bar_subtitle">ដោយ %1$s</string>
 
-    <!-- This month's total -->
-    <string name="month_total_title">ចំណាយសរុបខែនេះ</string>
-    <plurals name="month_total_count">
-        <item quantity="other">ចំណាយ %1$d ដង ក្នុងខែ %2$s</item>
+    <!-- Total (Part 5) -->
+    <string name="total_title_all">ចំណាយសរុប</string>
+    <string name="total_title_category">ចំណាយសរុបលើ %1$s</string>
+    <plurals name="total_count">
+        <item quantity="other">ចំណាយ %1$d ដង</item>
     </plurals>
+    <string name="rate_note">1 ដុល្លារ = %1$s</string>
+
+    <!-- Category filter (Part 4, D9) -->
+    <string name="filter_all">ទាំងអស់</string>
+    <string name="filter_empty_title">មិនមានចំណាយលើ %1$s ទេ</string>
+    <string name="filter_empty_hint">ជ្រើសរើស ទាំងអស់ ដើម្បីមើលចំណាយទាំងអស់។</string>
 
     <!-- Spending by category -->
     <string name="category_title">ចំណាយតាមប្រភេទ</string>
@@ -23,10 +30,47 @@
     <string name="date_today">ថ្ងៃនេះ</string>
     <string name="date_yesterday">ម្សិលមិញ</string>
     <string name="negative_amount">-%1$s</string>
+    <string name="open_expense">បើកចំណាយ</string>
+
+    <!-- Detail screen (Part 2, D6) -->
+    <string name="detail_title">ព័ត៌មានលម្អិតនៃចំណាយ</string>
+    <string name="back">ត្រឡប់ក្រោយ</string>
+    <string name="field_amount">ចំនួនទឹកប្រាក់</string>
+    <string name="field_currency">រូបិយប័ណ្ណ</string>
+    <string name="field_category">ប្រភេទ</string>
+    <string name="field_date">កាលបរិច្ឆេទ</string>
+    <string name="field_remark">កំណត់សម្គាល់</string>
+    <string name="no_remark">គ្មានកំណត់សម្គាល់</string>
+    <string name="currency_khr_name">ប្រាក់រៀល</string>
+    <string name="currency_usd_name">ប្រាក់ដុល្លារអាមេរិក</string>
+    <string name="khr_equivalent">≈ %1$s</string>
+    <string name="edit">កែប្រែ</string>
+    <string name="delete">លុប</string>
+    <string name="cancel">បោះបង់</string>
+    <string name="delete_dialog_title">លុបចំណាយនេះមែនទេ?</string>
+    <string name="delete_dialog_text">ចំណាយលើ %1$s ចំនួន %2$s នឹងត្រូវបានលុប។</string>
+    <string name="expense_not_found">រកមិនឃើញចំណាយ</string>
+    <string name="expense_not_found_hint">ចំណាយនេះប្រហែលជាត្រូវបានលុបហើយ។ សូមត្រឡប់ក្រោយ ដើម្បីមើលចំណាយរបស់អ្នក។</string>
+
+    <!-- Add and edit form (Part 3, D7, D8) -->
+    <string name="add_expense">បន្ថែមចំណាយ</string>
+    <string name="edit_expense">កែប្រែចំណាយ</string>
+    <string name="field_remark_optional">កំណត់សម្គាល់ (មិនចាំបាច់)</string>
+    <string name="category_placeholder">ជ្រើសរើស…</string>
+    <string name="choose_date">ជ្រើសរើសកាលបរិច្ឆេទ</string>
+    <string name="error_amount">បញ្ចូលចំនួនទឹកប្រាក់ធំជាង 0</string>
+    <string name="error_category">ជ្រើសរើសប្រភេទមួយ</string>
+    <string name="error_remark">ប្រើតួអក្សរមិនលើសពី 60</string>
+    <string name="ok">យល់ព្រម</string>
+    <string name="save">រក្សាទុក</string>
+    <string name="discard_title">បោះចោលការកែប្រែ?</string>
+    <string name="discard_text">ការកែប្រែរបស់អ្នកលើចំណាយនេះនឹងមិនត្រូវបានរក្សាទុកទេ។</string>
+    <string name="keep_editing">បន្តកែប្រែ</string>
+    <string name="discard">បោះចោល</string>
 
     <!-- Events -->
-    <string name="add_expense">បន្ថែមចំណាយ</string>
     <string name="delete_expense">លុបចំណាយ</string>
     <string name="expense_deleted">បានលុបចំណាយ %1$s</string>
+    <string name="expense_saved">បានរក្សាទុកចំណាយ</string>
     <string name="undo">មិនធ្វើវិញ</string>
 </resources>

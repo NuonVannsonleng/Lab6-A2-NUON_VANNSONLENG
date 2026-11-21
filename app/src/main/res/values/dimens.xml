@@ -19,4 +19,6 @@
     <dimen name="category_icon_size">40dp</dimen>
     <dimen name="category_bar_height">10dp</dimen>
     <dimen name="category_bar_corner">5dp</dimen>
+    <dimen name="outline_width">1dp</dimen>
+    <dimen name="save_button_height">52dp</dimen>
 </resources>
