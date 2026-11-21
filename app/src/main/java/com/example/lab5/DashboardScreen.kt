@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -164,38 +165,43 @@ fun ExpenseDashboard(
     val recent = visibleExpenses.asReversed().sortedByDescending { it.date }
 
     val spacing = dimensionResource(R.dimen.spacing_l)
+    val screenPadding = dimensionResource(R.dimen.screen_padding)
 
-    BoxWithConstraints(modifier.fillMaxSize().padding(dimensionResource(R.dimen.screen_padding))) {
-        val filter: @Composable () -> Unit = {
-            CategoryFilterRow(selected = selectedCategory, onSelect = onSelectCategory)
-        }
-        val total: @Composable () -> Unit = {
-            TotalCard(
-                totalKhr = totalKhr,
-                count = visibleExpenses.size,
-                category = selectedCategory,
-                countReady = totalCountReady,
+    val filter: @Composable () -> Unit = {
+        CategoryFilterRow(selected = selectedCategory, onSelect = onSelectCategory)
+    }
+    val total: @Composable () -> Unit = {
+        TotalCard(
+            totalKhr = totalKhr,
+            count = visibleExpenses.size,
+            category = selectedCategory,
+            countReady = totalCountReady,
+        )
+    }
+    // Shown instead of the list when there is nothing to show.
+    val emptyMessage: @Composable (Modifier) -> Unit = { messageModifier ->
+        if (expenses.isEmpty()) {
+            EmptyMessage(
+                title = stringResource(R.string.empty_title),
+                hint = stringResource(R.string.empty_hint),
+                modifier = messageModifier,
+            )
+        } else {
+            EmptyMessage(
+                title = stringResource(R.string.filter_empty_title, categoryLabel(selectedCategory.orEmpty())),
+                hint = stringResource(R.string.filter_empty_hint),
+                modifier = messageModifier,
             )
         }
-        val recentSection: @Composable (Modifier) -> Unit = { sectionModifier ->
-            when {
-                expenses.isEmpty() -> EmptyMessage(
-                    title = stringResource(R.string.empty_title),
-                    hint = stringResource(R.string.empty_hint),
-                    modifier = sectionModifier,
-                )
-                recent.isEmpty() -> EmptyMessage(
-                    title = stringResource(R.string.filter_empty_title, categoryLabel(selectedCategory.orEmpty())),
-                    hint = stringResource(R.string.filter_empty_hint),
-                    modifier = sectionModifier,
-                )
-                else -> RecentExpensesList(recent, onOpenExpense, onDeleteExpense, sectionModifier)
-            }
-        }
+    }
 
+    BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) {
             // Landscape: filter and summary on the left, list on the right.
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+            Row(
+                modifier = Modifier.padding(screenPadding),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+            ) {
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(spacing),
@@ -204,14 +210,76 @@ fun ExpenseDashboard(
                     total()
                     CategorySpending(categoryTotals)
                 }
-                recentSection(Modifier.weight(1f))
+                if (recent.isEmpty()) {
+                    emptyMessage(Modifier.weight(1f))
+                } else {
+                    RecentExpensesList(recent, onOpenExpense, onDeleteExpense, Modifier.weight(1f))
+                }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-                filter()
-                total()
-                CategorySpending(categoryTotals)
-                recentSection(if (recent.isEmpty()) Modifier else Modifier.weight(1f))
+            // Portrait: the whole screen scrolls as one list, so the expenses get all the room
+            // once the summary cards scroll away.
+            val cardColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            val cardShape = MaterialTheme.shapes.medium
+            val rowPadding = dimensionResource(R.dimen.card_padding)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = screenPadding,
+                    end = screenPadding,
+                    top = screenPadding,
+                    bottom = dimensionResource(R.dimen.list_bottom_padding),
+                ),
+            ) {
+                item(key = "filter") {
+                    filter()
+                    Spacer(Modifier.height(spacing))
+                }
+                item(key = "total") {
+                    total()
+                    Spacer(Modifier.height(spacing))
+                }
+                item(key = "categories") {
+                    CategorySpending(categoryTotals)
+                    Spacer(Modifier.height(spacing))
+                }
+                if (recent.isEmpty()) {
+                    item(key = "empty") { emptyMessage(Modifier) }
+                } else {
+                    // The rows below are drawn as one card: rounded on top, rows, rounded on the bottom.
+                    item(key = "recent_header") {
+                        Text(
+                            text = stringResource(R.string.recent_title),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    cardColor,
+                                    cardShape.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)),
+                                )
+                                .padding(start = rowPadding, end = rowPadding, top = rowPadding, bottom = dimensionResource(R.dimen.spacing_s)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    items(recent, key = { it.id }) { expense ->
+                        ExpenseRow(
+                            expense = expense,
+                            onOpen = { onOpenExpense(expense) },
+                            onDelete = { onDeleteExpense(expense) },
+                            modifier = Modifier.background(cardColor),
+                        )
+                    }
+                    item(key = "recent_footer") {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(dimensionResource(R.dimen.spacing_s))
+                                .background(
+                                    cardColor,
+                                    cardShape.copy(topStart = CornerSize(0), topEnd = CornerSize(0)),
+                                )
+                        )
+                    }
+                }
             }
         }
     }
