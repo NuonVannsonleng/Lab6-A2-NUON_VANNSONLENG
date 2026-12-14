@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -65,7 +65,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.lab5.ui.theme.Lab5Theme
+import com.example.lab6.ui.theme.Lab6Theme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -402,7 +402,7 @@ private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AddFormPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         ExpenseFormScreen(ExpenseFormState.from(null), {}, {})
     }
 }
@@ -410,7 +410,7 @@ fun AddFormPreview() {
 @Preview(showBackground = true, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun EditFormPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         ExpenseFormScreen(ExpenseFormState.from(sampleExpenses[1]), {}, {})
     }
 }
@@ -422,7 +422,7 @@ fun FormErrorsKhmerPreview() {
         onAmountChange("0")
         onCategoryPickerClosed()
     }
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         ExpenseFormScreen(form, {}, {})
     }
 }

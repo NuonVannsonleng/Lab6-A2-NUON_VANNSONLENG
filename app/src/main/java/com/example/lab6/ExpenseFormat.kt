@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme

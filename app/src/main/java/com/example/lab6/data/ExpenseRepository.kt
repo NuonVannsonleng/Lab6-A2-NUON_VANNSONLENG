@@ -1,6 +1,6 @@
-package com.example.lab5.data
+package com.example.lab6.data
 
-import com.example.lab5.Expense
+import com.example.lab6.Expense
 
 class ExpenseRepository(
     private val api: ExpenseApi = NetworkModule.api

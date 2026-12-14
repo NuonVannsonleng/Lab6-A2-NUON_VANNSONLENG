@@ -1,6 +1,6 @@
-package com.example.lab5.ui
+package com.example.lab6.ui
 
-import com.example.lab5.Expense
+import com.example.lab6.Expense
 
 sealed interface DashboardUiState {
     data object Loading : DashboardUiState

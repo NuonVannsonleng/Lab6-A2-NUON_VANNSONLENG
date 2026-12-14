@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import android.util.Log
 import androidx.compose.animation.EnterTransition
@@ -33,8 +33,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
-import com.example.lab5.ui.DashboardUiState
-import com.example.lab5.ui.ExpenseViewModel
+import com.example.lab6.ui.DashboardUiState
+import com.example.lab6.ui.ExpenseViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 

@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -39,7 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.lab5.ui.theme.Lab5Theme
+import com.example.lab6.ui.theme.Lab6Theme
 
 /**
  * Part 2: one expense. Stateless apart from whether the delete dialog is open;
@@ -243,7 +243,7 @@ private fun DeleteDialog(expense: Expense, onConfirm: () -> Unit, onDismiss: () 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DetailPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DetailScreen(sampleExpenses[1], {}, {}, {})
     }
 }
@@ -251,7 +251,7 @@ fun DetailPreview() {
 @Preview(showBackground = true, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "km")
 @Composable
 fun DetailDarkKhmerPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DetailScreen(sampleExpenses[0], {}, {}, {})
     }
 }
@@ -259,7 +259,7 @@ fun DetailDarkKhmerPreview() {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DetailNotFoundPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DetailScreen(null, {}, {}, {})
     }
 }

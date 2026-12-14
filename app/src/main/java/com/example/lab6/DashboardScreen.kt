@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,8 +63,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.lab5.ui.DashboardUiState
-import com.example.lab5.ui.theme.Lab5Theme
+import com.example.lab6.ui.DashboardUiState
+import com.example.lab6.ui.theme.Lab6Theme
 import java.time.YearMonth
 
 // How long the total takes to count to a new value (Part 5: about half a second).
@@ -691,7 +691,7 @@ fun AppSnackbarHost(hostState: SnackbarHostState) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DashboardPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DashboardScreen(DashboardUiState.Success(sampleExpenses), null, {}, {}, {}, {}, {})
     }
 }
@@ -699,7 +699,7 @@ fun DashboardPreview() {
 @Preview(showBackground = true, showSystemUi = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun DashboardDarkPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DashboardScreen(DashboardUiState.Success(sampleExpenses), Categories.FOOD, {}, {}, {}, {}, {})
     }
 }
@@ -707,7 +707,7 @@ fun DashboardDarkPreview() {
 @Preview(showBackground = true, showSystemUi = true, locale = "km")
 @Composable
 fun DashboardKhmerPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DashboardScreen(DashboardUiState.Success(sampleExpenses), null, {}, {}, {}, {}, {})
     }
 }
@@ -715,7 +715,7 @@ fun DashboardKhmerPreview() {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun DashboardEmptyPreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DashboardScreen(DashboardUiState.Success(emptyList()), null, {}, {}, {}, {}, {})
     }
 }
@@ -723,7 +723,7 @@ fun DashboardEmptyPreview() {
 @Preview(showBackground = true, widthDp = 800, heightDp = 380)
 @Composable
 fun DashboardLandscapePreview() {
-    Lab5Theme(dynamicColor = false) {
+    Lab6Theme(dynamicColor = false) {
         DashboardScreen(DashboardUiState.Success(sampleExpenses), Categories.COFFEE, {}, {}, {}, {}, {})
     }
 }

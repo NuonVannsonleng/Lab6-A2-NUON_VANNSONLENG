@@ -1,9 +1,9 @@
-package com.example.lab5.ui
+package com.example.lab6.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lab5.Expense
-import com.example.lab5.data.ExpenseRepository
+import com.example.lab6.Expense
+import com.example.lab6.data.ExpenseRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

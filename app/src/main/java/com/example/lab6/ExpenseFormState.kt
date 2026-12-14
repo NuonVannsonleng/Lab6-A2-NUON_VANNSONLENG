@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

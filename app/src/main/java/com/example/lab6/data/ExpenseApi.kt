@@ -1,4 +1,4 @@
-package com.example.lab5.data
+package com.example.lab6.data
 
 import retrofit2.Response
 import retrofit2.http.Body

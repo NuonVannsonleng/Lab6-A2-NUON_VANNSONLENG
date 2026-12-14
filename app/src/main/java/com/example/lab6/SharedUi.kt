@@ -1,4 +1,4 @@
-package com.example.lab5
+package com.example.lab6
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

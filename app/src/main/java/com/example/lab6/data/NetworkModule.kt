@@ -1,4 +1,4 @@
-package com.example.lab5.data
+package com.example.lab6.data
 
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor

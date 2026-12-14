@@ -1,11 +1,11 @@
-package com.example.lab5
+package com.example.lab6
 
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.lab5.ui.theme.Lab5Theme
+import com.example.lab6.ui.theme.Lab6Theme
 
 const val APP_NAME = "PocketSpend"
 
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         Log.d(APP_NAME, "onCreate (savedInstanceState is ${if (savedInstanceState == null) "null" else "not null"})")
         enableEdgeToEdge()
         setContent {
-            Lab5Theme {
+            Lab6Theme {
                 ExpenseApp()
             }
         }

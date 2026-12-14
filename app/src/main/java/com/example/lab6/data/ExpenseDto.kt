@@ -1,6 +1,6 @@
-package com.example.lab5.data
+package com.example.lab6.data
 
-import com.example.lab5.Expense
+import com.example.lab6.Expense
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.OffsetDateTime

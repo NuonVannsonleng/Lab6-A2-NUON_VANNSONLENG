@@ -1,4 +1,4 @@
-package com.example.lab5.ui.theme
+package com.example.lab6.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -81,7 +81,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 @Composable
-fun Lab5Theme(
+fun Lab6Theme(
     // Follows the phone's dark mode setting.
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color on Android 12+; our own D4 colors are the fallback.
