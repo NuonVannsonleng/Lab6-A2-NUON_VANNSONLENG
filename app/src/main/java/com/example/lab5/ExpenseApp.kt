@@ -21,24 +21,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import com.example.lab5.ui.DashboardUiState
+import com.example.lab5.ui.ExpenseViewModel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
-
-// Part 1: one NavKey per screen. They are @Serializable so the back stack survives a rotation.
 
 @Serializable
 data object DashboardKey : NavKey
@@ -49,9 +47,6 @@ data class DetailKey(val expenseId: String) : NavKey
 /** [expenseId] is null for a new expense, or the id of the expense being edited. */
 @Serializable
 data class FormKey(val expenseId: String? = null) : NavKey
-
-/** Where a deleted expense was, so Undo can put it back in the same place. */
-private data class DeletedExpense(val expense: Expense, val index: Int)
 
 // The Detail screen slides in from the right and slides out to the right.
 private val slideFromRight: Map<String, Any> =
@@ -74,34 +69,16 @@ private val slideFromBottom: Map<String, Any> =
         EnterTransition.None togetherWith (slideOutVertically(targetOffsetY = { it / 4 }) + fadeOut())
     }
 
-// Lets rememberSaveable keep the expense list (with adds, edits and deletes) through a rotation.
-private val ExpenseListSaver = listSaver<SnapshotStateList<Expense>, ArrayList<Any?>>(
-    save = { list ->
-        list.map { arrayListOf(it.id, it.amount, it.currency, it.category, it.date, it.remark) }
-    },
-    restore = { saved ->
-        saved.map {
-            Expense(
-                id = it[0] as String,
-                amount = it[1] as Double,
-                currency = it[2] as String,
-                category = it[3] as String,
-                date = it[4] as LocalDate,
-                remark = it[5] as String?,
-            )
-        }.toMutableStateList()
-    },
-)
-
 /**
- * The stateful caller: owns the expense list, the filter, the back stack and the snackbar,
- * and hands them to the stateless screens together with the events.
+ * The stateful caller: connects ViewModel to screens, owns navigation back stack and snackbar.
  */
 @Composable
-fun ExpenseApp() {
-    val expenses = rememberSaveable(saver = ExpenseListSaver) { sampleExpenses.toMutableStateList() }
-    var recentlyDeleted by remember { mutableStateOf<DeletedExpense?>(null) }
-    // Part 4: the chosen category (null = "All") survives a rotation.
+fun ExpenseApp(
+    viewModel: ExpenseViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val expenses = (uiState as? DashboardUiState.Success)?.expenses ?: emptyList()
+    var recentlyDeleted by remember { mutableStateOf<Expense?>(null) }
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
 
     val backStack = rememberNavBackStack(DashboardKey)
@@ -111,7 +88,6 @@ fun ExpenseApp() {
 
     fun findExpense(id: String?): Expense? = id?.let { expenses.find { e -> e.id == id } }
 
-    // Only navigate from the screen on top, so a quick double tap cannot open a screen twice.
     fun navigate(from: NavKey, to: NavKey) {
         if (backStack.lastOrNull() == from) backStack.add(to)
     }
@@ -132,38 +108,60 @@ fun ExpenseApp() {
         }
     }
 
-    fun undoDelete() {
-        recentlyDeleted?.let { (expense, index) ->
-            expenses.add(index.coerceAtMost(expenses.size), expense)
-            Log.d(APP_NAME, "Undo: restored ${expense.category} ${expense.amount} ${expense.currency} (id=${expense.id})")
-        }
-        recentlyDeleted = null
+    fun undoDelete(expense: Expense) {
+        viewModel.undoDelete(
+            expense = expense,
+            onSuccess = {
+                Log.d(APP_NAME, "Undo API success: restored ${expense.category} ${expense.amount} ${expense.currency}")
+            },
+            onError = { err ->
+                showMessage(err)
+            }
+        )
     }
 
     fun deleteExpense(expense: Expense) {
-        val index = expenses.indexOfFirst { it.id == expense.id }
-        if (index < 0) return
-        expenses.removeAt(index)
-        recentlyDeleted = DeletedExpense(expense, index)
-        Log.d(APP_NAME, "Deleted ${expense.category} ${expense.amount} ${expense.currency} (id=${expense.id})")
-        val category = categoryLabelRes(expense.category)?.let { resources.getString(it) } ?: expense.category
-        showMessage(
-            message = resources.getString(R.string.expense_deleted, category),
-            actionLabel = resources.getString(R.string.undo),
-            onAction = ::undoDelete,
+        recentlyDeleted = expense
+        viewModel.deleteExpense(
+            expense = expense,
+            onSuccess = {
+                Log.d(APP_NAME, "Deleted API success ${expense.category} ${expense.amount} ${expense.currency} (id=${expense.id})")
+                val category = categoryLabelRes(expense.category)?.let { resources.getString(it) } ?: expense.category
+                showMessage(
+                    message = resources.getString(R.string.expense_deleted, category),
+                    actionLabel = resources.getString(R.string.undo),
+                    onAction = { undoDelete(expense) },
+                )
+            },
+            onError = { err ->
+                showMessage(err)
+            }
         )
     }
 
     fun saveExpense(expense: Expense) {
-        val index = expenses.indexOfFirst { it.id == expense.id }
-        if (index >= 0) {
-            expenses[index] = expense // an edit keeps its id and replaces the old values
-            Log.d(APP_NAME, "Edited ${expense.category} ${expense.amount} ${expense.currency} (id=${expense.id})")
+        val isEdit = expenses.any { it.id == expense.id }
+        if (isEdit) {
+            viewModel.updateExpense(
+                expense = expense,
+                onSuccess = {
+                    showMessage(resources.getString(R.string.expense_saved))
+                },
+                onError = { err ->
+                    showMessage(err)
+                }
+            )
         } else {
-            expenses.add(expense)
-            Log.d(APP_NAME, "Added ${expense.category} ${expense.amount} ${expense.currency} (id=${expense.id})")
+            viewModel.addExpense(
+                expense = expense,
+                onSuccess = {
+                    showMessage(resources.getString(R.string.expense_saved))
+                },
+                onError = { err ->
+                    showMessage(err)
+                }
+            )
         }
-        showMessage(resources.getString(R.string.expense_saved))
     }
 
     NavDisplay(
@@ -171,15 +169,15 @@ fun ExpenseApp() {
         onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
         entryProvider = entryProvider {
             entry<DashboardKey> {
-                // The total starts counting once the Dashboard has finished coming back into view.
                 val transition = LocalNavAnimatedContentScope.current.transition
                 DashboardScreen(
-                    expenses = expenses,
+                    uiState = uiState,
                     selectedCategory = selectedCategory,
                     onSelectCategory = { selectedCategory = it },
                     onOpenExpense = { navigate(DashboardKey, DetailKey(it.id)) },
                     onAddExpense = { navigate(DashboardKey, FormKey()) },
                     onDeleteExpense = ::deleteExpense,
+                    onRetry = { viewModel.loadExpenses() },
                     snackbarHostState = snackbarHostState,
                     totalCountReady = transition.currentState == transition.targetState,
                 )
@@ -192,7 +190,6 @@ fun ExpenseApp() {
                     onBack = { closeScreen(key) },
                     onEdit = { navigate(key, FormKey(it.id)) },
                     onDelete = {
-                        // Leave the Detail screen first, so Back can never show this expense again.
                         closeScreen(key)
                         deleteExpense(it)
                     },
@@ -203,7 +200,6 @@ fun ExpenseApp() {
             entry<FormKey>(metadata = slideFromBottom) { key ->
                 val existing = findExpense(key.expenseId)
                 if (key.expenseId != null && existing == null && key in backStack) {
-                    // Editing an expense that is gone: say so instead of crashing.
                     NotFoundFormScreen(onBack = { closeScreen(key) })
                 } else {
                     val form = rememberSaveable(saver = ExpenseFormState.Saver) {
@@ -212,7 +208,6 @@ fun ExpenseApp() {
                     ExpenseFormScreen(
                         form = form,
                         onSave = { expense ->
-                            // Close the Form first, so Back never shows it again.
                             closeScreen(key)
                             saveExpense(expense)
                         },
@@ -224,10 +219,6 @@ fun ExpenseApp() {
     )
 }
 
-/**
- * After a delete, the Detail screen still slides out for a moment. While it leaves, keep showing
- * the values it had instead of flashing "Expense not found".
- */
 @Composable
 private fun keepWhileLeaving(found: Expense?, leaving: Boolean): Expense? {
     val lastFound = remember { mutableStateOf(found) }

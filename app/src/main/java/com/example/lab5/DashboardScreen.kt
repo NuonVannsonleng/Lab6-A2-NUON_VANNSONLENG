@@ -29,6 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -57,8 +60,10 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.lab5.ui.DashboardUiState
 import com.example.lab5.ui.theme.Lab5Theme
 import java.time.YearMonth
 
@@ -66,18 +71,19 @@ import java.time.YearMonth
 private const val TOTAL_COUNT_MILLIS = 500
 
 /**
- * Stateless: the list, the chosen filter and the events come in as parameters; the state lives in
- * the caller ([ExpenseApp]).
+ * Stateless: the UI state, the chosen filter and the events come in as parameters; the state lives in
+ * the ViewModel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
-    expenses: List<Expense>,
+    uiState: DashboardUiState,
     selectedCategory: String?,
     onSelectCategory: (String?) -> Unit,
     onOpenExpense: (Expense) -> Unit,
     onAddExpense: () -> Unit,
     onDeleteExpense: (Expense) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     totalCountReady: Boolean = true,
@@ -110,28 +116,128 @@ fun DashboardScreen(
         },
         // D5: the floating action button opens the empty Form.
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddExpense,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = stringResource(R.string.add_expense),
-                )
+            if (uiState is DashboardUiState.Success) {
+                FloatingActionButton(
+                    onClick = onAddExpense,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = stringResource(R.string.add_expense),
+                    )
+                }
             }
         },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
     ) { innerPadding ->
-        ExpenseDashboard(
-            expenses = expenses,
-            selectedCategory = selectedCategory,
-            onSelectCategory = onSelectCategory,
-            onOpenExpense = onOpenExpense,
-            onDeleteExpense = onDeleteExpense,
-            totalCountReady = totalCountReady,
-            modifier = Modifier.padding(innerPadding),
-        )
+        when (uiState) {
+            is DashboardUiState.Loading -> {
+                LoadingView(Modifier.padding(innerPadding))
+            }
+            is DashboardUiState.Error -> {
+                ErrorView(
+                    message = uiState.message,
+                    onRetry = onRetry,
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
+            is DashboardUiState.Success -> {
+                ExpenseDashboard(
+                    expenses = uiState.expenses,
+                    selectedCategory = selectedCategory,
+                    onSelectCategory = onSelectCategory,
+                    onOpenExpense = onOpenExpense,
+                    onDeleteExpense = onDeleteExpense,
+                    totalCountReady = totalCountReady,
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
+        }
+    }
+}
+
+// D10: Loading View while list loads
+@Composable
+fun LoadingView(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_m)),
+        ) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringResource(R.string.loading_expenses),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+// D11: Error View with Retry button when loading fails
+@Composable
+fun ErrorView(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(dimensionResource(R.dimen.screen_padding)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(dimensionResource(R.dimen.hero_card_padding)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_m)),
+            ) {
+                Text(
+                    text = "⚠️",
+                    style = MaterialTheme.typography.displayMedium,
+                )
+                Text(
+                    text = stringResource(R.string.error_loading_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.retry))
+                }
+            }
+        }
     }
 }
 
@@ -586,7 +692,7 @@ fun AppSnackbarHost(hostState: SnackbarHostState) {
 @Composable
 fun DashboardPreview() {
     Lab5Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, null, {}, {}, {}, {})
+        DashboardScreen(DashboardUiState.Success(sampleExpenses), null, {}, {}, {}, {}, {})
     }
 }
 
@@ -594,7 +700,7 @@ fun DashboardPreview() {
 @Composable
 fun DashboardDarkPreview() {
     Lab5Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, Categories.FOOD, {}, {}, {}, {})
+        DashboardScreen(DashboardUiState.Success(sampleExpenses), Categories.FOOD, {}, {}, {}, {}, {})
     }
 }
 
@@ -602,7 +708,7 @@ fun DashboardDarkPreview() {
 @Composable
 fun DashboardKhmerPreview() {
     Lab5Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, null, {}, {}, {}, {})
+        DashboardScreen(DashboardUiState.Success(sampleExpenses), null, {}, {}, {}, {}, {})
     }
 }
 
@@ -610,7 +716,7 @@ fun DashboardKhmerPreview() {
 @Composable
 fun DashboardEmptyPreview() {
     Lab5Theme(dynamicColor = false) {
-        DashboardScreen(emptyList(), null, {}, {}, {}, {})
+        DashboardScreen(DashboardUiState.Success(emptyList()), null, {}, {}, {}, {}, {})
     }
 }
 
@@ -618,6 +724,6 @@ fun DashboardEmptyPreview() {
 @Composable
 fun DashboardLandscapePreview() {
     Lab5Theme(dynamicColor = false) {
-        DashboardScreen(sampleExpenses, Categories.COFFEE, {}, {}, {}, {})
+        DashboardScreen(DashboardUiState.Success(sampleExpenses), Categories.COFFEE, {}, {}, {}, {}, {})
     }
 }

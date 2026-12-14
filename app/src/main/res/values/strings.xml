@@ -80,4 +80,9 @@
     <string name="expense_deleted">%1$s expense deleted</string>
     <string name="expense_saved">Expense saved</string>
     <string name="undo">Undo</string>
+
+    <!-- Loading & Error (D10, D11) -->
+    <string name="loading_expenses">Loading expenses…</string>
+    <string name="error_loading_title">Unable to load expenses</string>
+    <string name="retry">Retry</string>
 </resources>

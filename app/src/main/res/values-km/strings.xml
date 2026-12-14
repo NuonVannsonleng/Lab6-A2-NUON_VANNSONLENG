@@ -73,4 +73,9 @@
     <string name="expense_deleted">បានលុបចំណាយ %1$s</string>
     <string name="expense_saved">បានរក្សាទុកចំណាយ</string>
     <string name="undo">មិនធ្វើវិញ</string>
+
+    <!-- Loading & Error (D10, D11) -->
+    <string name="loading_expenses">កំពុងទាញយកទិន្នន័យចំណាយ…</string>
+    <string name="error_loading_title">មិនអាចទាញយកទិន្នន័យចំណាយបានទេ</string>
+    <string name="retry">ព្យាយាមម្ដងទៀត</string>
 </resources>
